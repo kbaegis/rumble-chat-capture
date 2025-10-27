@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rumble Chat Capture - Web UI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #2d2d2d;
+            padding: 1.5rem 2rem;
+            border-bottom: 2px solid #85c742;
+        }
+
+        .header h1 {
+            color: #85c742;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .config-section {
+            background: #252525;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 0.9rem;
+            color: #aaa;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            padding: 0.75rem;
+            border: 1px solid #444;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #85c742;
+            background: #222;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.75rem 2rem;
+            background: #85c742;
+            color: #1a1a1a;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #9dd95a;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #444;
+            color: #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #555;
+        }
+
+        .btn-danger {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #f44336;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat-card {
+            background: #252525;
+            padding: 1rem;
+            border-radius: 6px;
+            border-left: 3px solid #85c742;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            color: #85c742;
+            font-weight: 700;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow: hidden;
+            padding: 1rem 2rem;
+        }
+
+        .messages-container {
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 1rem;
+        }
+
+        .message {
+            background: #2d2d2d;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid #444;
+            display: flex;
+            gap: 1rem;
+            align-items: start;
+            transition: all 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message:hover {
+            background: #333;
+            transform: translateX(4px);
+        }
+
+        .message.unread {
+            border-left-color: #85c742;
+            background: #2a3320;
+        }
+
+        .message.rant {
+            border-left-color: #ffd700;
+            background: #332a20;
+        }
+
+        .message-checkbox {
+            margin-top: 0.5rem;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #85c742;
+        }
+
+        .message-content {
+            flex: 1;
+        }
+
+        .message-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .message-username {
+            font-weight: 700;
+            color: #85c742;
+            font-size: 1.1rem;
+        }
+
+        .message-time {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .rant-amount {
+            font-weight: 700;
+            color: #ffd700;
+            font-size: 1rem;
+            background: rgba(255, 215, 0, 0.1);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+        }
+
+        .message-badges {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            background: #444;
+            border-radius: 4px;
+            color: #aaa;
+            font-weight: 600;
+        }
+
+        .badge.premium {
+            background: #ffd700;
+            color: #1a1a1a;
+        }
+
+        .badge.verified {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .message-text {
+            line-height: 1.6;
+            color: #e0e0e0;
+            font-size: 1rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 6rem 2rem;
+            color: #666;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 2rem;
+            opacity: 0.3;
+        }
+
+        .empty-state h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #555;
+        }
+
+        .empty-state p {
+            font-size: 1.1rem;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-indicator.idle {
+            background: #444;
+            color: #999;
+        }
+
+        .status-indicator.active {
+            background: #85c742;
+            color: #1a1a1a;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-indicator.active .status-dot {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+
+        .instructions {
+            background: #252525;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border-left: 4px solid #85c742;
+        }
+
+        .instructions h3 {
+            color: #85c742;
+            margin-bottom: 1rem;
+        }
+
+        .instructions ol {
+            margin-left: 1.5rem;
+            line-height: 1.8;
+        }
+
+        .instructions code {
+            background: #1a1a1a;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #85c742;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎥 Rumble Chat Capture - Live Monitor</h1>
+        
+        <div class="config-section">
+            <div class="form-row">
+                <div class="form-group full-width">
+                    <label for="jsonlFile">Load JSONL File</label>
+                    <input type="file" id="jsonlFile" accept=".jsonl,.json">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="filterKeywords">Filter by Keywords</label>
+                    <input type="text" id="filterKeywords" placeholder="trump, vance, breaking">
+                </div>
+                
+                <div class="form-group">
+                    <label for="minRantAmount">Minimum Rant Amount ($)</label>
+                    <input type="number" id="minRantAmount" placeholder="5.00" step="0.01" min="0">
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="applyFiltersBtn">Apply Filters</button>
+                <button class="btn btn-secondary" id="markAllReadBtn">Mark All Read</button>
+                <button class="btn btn-danger" id="clearAllBtn">Clear All</button>
+                <span class="status-indicator idle" id="statusIndicator">
+                    <span class="status-dot"></span>
+                    <span id="statusText">No file loaded</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Total Messages</div>
+                <div class="stat-value" id="totalMessages">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Unread</div>
+                <div class="stat-value" id="unreadMessages">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Rants</div>
+                <div class="stat-value" id="totalRants">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Rant Amount</div>
+                <div class="stat-value" id="totalRantAmount">$0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="messages-container" id="messagesContainer">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <h2>No messages loaded</h2>
+                <p>Load a JSONL file to view chat messages</p>
+            </div>
+
+            <div class="instructions">
+                <h3>📖 How to Use</h3>
+                <ol>
+                    <li>Run the Rust or Node.js capture tool to generate a <code>.jsonl</code> file</li>
+                    <li>Click "Load JSONL File" above and select your captured chat file</li>
+                    <li>Messages will appear below with checkboxes to mark as read</li>
+                    <li>Use filters to show only specific messages</li>
+                    <li>The file will auto-reload every 2 seconds to show new messages</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allMessages = [];
+        let readMessages = new Set();
+        let currentFile = null;
+        let autoReloadInterval = null;
+
+        const messagesContainer = document.getElementById('messagesContainer');
+        const totalMessagesEl = document.getElementById('totalMessages');
+        const unreadMessagesEl = document.getElementById('unreadMessages');
+        const totalRantsEl = document.getElementById('totalRants');
+        const totalRantAmountEl = document.getElementById('totalRantAmount');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const jsonlFileInput = document.getElementById('jsonlFile');
+        const filterKeywordsInput = document.getElementById('filterKeywords');
+        const minRantAmountInput = document.getElementById('minRantAmount');
+
+        function parseRantAmount(rantStr) {
+            if (!rantStr) return 0;
+            return parseFloat(rantStr.replace('$', '').replace(',', '')) || 0;
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function filterMessages() {
+            const keywords = filterKeywordsInput.value
+                .split(',')
+                .map(k => k.trim().toLowerCase())
+                .filter(k => k);
+            
+            const minRant = parseFloat(minRantAmountInput.value) || 0;
+
+            return allMessages.filter(msg => {
+                // Keyword filter
+                if (keywords.length > 0) {
+                    const msgText = msg.message.toLowerCase();
+                    const username = msg.username.toLowerCase();
+                    const hasKeyword = keywords.some(kw => 
+                        msgText.includes(kw) || username.includes(kw)
+                    );
+                    if (!hasKeyword) return false;
+                }
+
+                // Rant filter
+                if (minRant > 0) {
+                    if (!msg.isRant || !msg.rantAmount) return false;
+                    const amount = parseRantAmount(msg.rantAmount);
+                    if (amount < minRant) return false;
+                }
+
+                return true;
+            });
+        }
+
+        let renderedMessageIds = new Set();
+
+        function createMessageElement(msg) {
+            const isRead = readMessages.has(msg.messageId);
+            const classes = ['message'];
+            if (!isRead) classes.push('unread');
+            if (msg.isRant) classes.push('rant');
+
+            const div = document.createElement('div');
+            div.className = classes.join(' ');
+            div.setAttribute('data-id', msg.messageId);
+            
+            div.innerHTML = `
+                <input type="checkbox" class="message-checkbox" 
+                       ${isRead ? 'checked' : ''}
+                       onchange="toggleRead('${msg.messageId}')">
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-username">${escapeHtml(msg.username)}</span>
+                        <span class="message-time">${formatTime(msg.timestamp)}</span>
+                        ${msg.isRant && msg.rantAmount ? 
+                            `<span class="rant-amount">💰 ${msg.rantAmount}</span>` : ''}
+                        ${msg.badges && msg.badges.length > 0 ? `
+                            <div class="message-badges">
+                                ${msg.badges.map(b => 
+                                    `<span class="badge ${b.toLowerCase()}">${b}</span>`
+                                ).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="message-text">${escapeHtml(msg.message)}</div>
+                </div>
+            `;
+            
+            return div;
+        }
+
+        function renderMessages(forceFullRender = false) {
+            const filtered = filterMessages();
+            
+            if (filtered.length === 0) {
+                messagesContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h2>No messages match filters</h2>
+                        <p>Try adjusting your filters or load a different file</p>
+                    </div>
+                `;
+                renderedMessageIds.clear();
+                return;
+            }
+
+            // Remove empty state and instructions if present
+            const emptyState = messagesContainer.querySelector('.empty-state');
+            const instructions = messagesContainer.querySelector('.instructions');
+            if (emptyState) emptyState.remove();
+            if (instructions) instructions.remove();
+
+            if (forceFullRender) {
+                // Full re-render (only when filters change)
+                messagesContainer.innerHTML = '';
+                renderedMessageIds.clear();
+                filtered.forEach(msg => {
+                    messagesContainer.appendChild(createMessageElement(msg));
+                    renderedMessageIds.add(msg.messageId);
+                });
+            } else {
+                // Smart update - only add new messages
+                filtered.forEach(msg => {
+                    if (!renderedMessageIds.has(msg.messageId)) {
+                        messagesContainer.insertBefore(
+                            createMessageElement(msg),
+                            messagesContainer.firstChild
+                        );
+                        renderedMessageIds.add(msg.messageId);
+                    }
+                });
+            }
+
+            updateStats();
+        }
+
+        function updateStats() {
+            const filtered = filterMessages();
+            const unread = filtered.filter(m => !readMessages.has(m.messageId)).length;
+            const rants = filtered.filter(m => m.isRant);
+            const totalRantAmount = rants.reduce((sum, m) => 
+                sum + parseRantAmount(m.rantAmount), 0
+            );
+
+            totalMessagesEl.textContent = filtered.length;
+            unreadMessagesEl.textContent = unread;
+            totalRantsEl.textContent = rants.length;
+            totalRantAmountEl.textContent = `$${totalRantAmount.toFixed(2)}`;
+        }
+
+        function toggleRead(messageId) {
+            if (readMessages.has(messageId)) {
+                readMessages.delete(messageId);
+            } else {
+                readMessages.add(messageId);
+            }
+            
+            // Update just the checkbox state and classes, no re-render
+            const messageEl = document.querySelector(`[data-id="${messageId}"]`);
+            if (messageEl) {
+                messageEl.classList.toggle('unread');
+            }
+            
+            updateStats();
+        }
+
+        function loadFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+                const lines = content.split('\n').filter(l => l.trim());
+                
+                console.log(`Loading file: ${file.name}`);
+                console.log(`File size: ${content.length} bytes`);
+                console.log(`Total lines: ${lines.length}`);
+                
+                let parseErrors = 0;
+                allMessages = lines.map((line, index) => {
+                    try {
+                        const msg = JSON.parse(line);
+                        return {
+                            ...msg,
+                            messageId: msg.messageId || msg.message_id || 
+                                      `${msg.username}::${msg.message}::${msg.rantAmount || msg.rant_amount || ''}`
+                        };
+                    } catch (err) {
+                        parseErrors++;
+                        if (parseErrors <= 3) {
+                            console.warn(`Parse error on line ${index + 1}:`, err.message);
+                        }
+                        return null;
+                    }
+                }).filter(m => m !== null);
+
+                if (parseErrors > 0) {
+                    console.warn(`Total parse errors: ${parseErrors}`);
+                }
+                
+                console.log(`Successfully loaded ${allMessages.length} messages`);
+
+                renderMessages();
+                statusIndicator.className = 'status-indicator active';
+                statusText.textContent = `Monitoring: ${file.name} (${allMessages.length} messages)`;
+            };
+            reader.readAsText(file);
+        }
+
+        function startAutoReload() {
+            if (autoReloadInterval) {
+                clearInterval(autoReloadInterval);
+            }
+            
+            if (currentFile) {
+                autoReloadInterval = setInterval(() => {
+                    loadFile(currentFile);
+                }, 2000);
+            }
+        }
+
+        // Event listeners
+        jsonlFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                currentFile = file;
+                loadFile(file);
+                startAutoReload();
+            }
+        });
+
+        document.getElementById('applyFiltersBtn').addEventListener('click', () => {
+            renderMessages(true); // Force full re-render when filters change
+        });
+        
+        document.getElementById('markAllReadBtn').addEventListener('click', () => {
+            allMessages.forEach(msg => readMessages.add(msg.messageId));
+            // Update all checkboxes without re-rendering
+            document.querySelectorAll('.message').forEach(el => {
+                el.classList.remove('unread');
+                el.querySelector('.message-checkbox').checked = true;
+            });
+            updateStats();
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            if (confirm('Clear all messages and stop monitoring?')) {
+                allMessages = [];
+                readMessages.clear();
+                currentFile = null;
+                if (autoReloadInterval) {
+                    clearInterval(autoReloadInterval);
+                    autoReloadInterval = null;
+                }
+                statusIndicator.className = 'status-indicator idle';
+                statusText.textContent = 'No file loaded';
+                messagesContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h2>No messages loaded</h2>
+                        <p>Load a JSONL file to view chat messages</p>
+                    </div>
+                `;
+                updateStats();
+            }
+        });
+
+        // Make toggleRead available globally
+        window.toggleRead = toggleRead;
+    </script>
+</body>
+</html>
